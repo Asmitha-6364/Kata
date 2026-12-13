@@ -4,13 +4,12 @@ export const bookingIdParamSchema = z.object({
   id: z.string().uuid('Booking ID must be a valid UUID'),
 });
 
-export const createBookingSchema = z.object({
-  eventId: z.string().uuid('Event ID must be a valid UUID'),
-  tickets: z.coerce
-    .number()
-    .int('Tickets must be an integer')
+export const bookTicketsSchema = z.object({
+  tickets: z
+    .number({ invalid_type_error: 'Ticket count must be a valid integer' })
+    .int('Tickets must be a whole number')
     .positive('At least 1 ticket is required')
-    .max(20, 'Cannot book more than 20 tickets per booking'),
+    .max(100, 'Cannot book more than 100 tickets in a single booking'),
 });
 
 export const listBookingsQuerySchema = z.object({
@@ -20,5 +19,5 @@ export const listBookingsQuerySchema = z.object({
 });
 
 export type BookingIdParam = z.infer<typeof bookingIdParamSchema>;
-export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+export type BookTicketsInput = z.infer<typeof bookTicketsSchema>;
 export type ListBookingsQuery = z.infer<typeof listBookingsQuerySchema>;

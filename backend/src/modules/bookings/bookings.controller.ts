@@ -1,24 +1,50 @@
 import { Request, Response } from 'express';
+import { UnauthorizedError } from '../../errors/app-error';
+import { sendSuccess } from '../../utils/api-response';
 import { asyncHandler } from '../../utils/async-handler';
 import { ListBookingsQuery } from './bookings.schemas';
 import { BookingsService } from './bookings.service';
 
+function requireUserId(req: Request): string {
+  if (!req.user?.id) {
+    throw new UnauthorizedError('Authentication required');
+  }
+  return req.user.id;
+}
+
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
 
-  list = asyncHandler(async (req: Request, _res: Response): Promise<void> => {
-    await this.bookingsService.listBookings(req.query as unknown as ListBookingsQuery);
+  bookForEvent = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const booking = await this.bookingsService.bookTickets(
+      requireUserId(req),
+      req.params.id ?? '',
+      req.body.tickets,
+    );
+    sendSuccess(res, booking, { statusCode: 201 });
   });
 
-  getById = asyncHandler(async (req: Request, _res: Response): Promise<void> => {
-    await this.bookingsService.getBookingById(req.params.id ?? '');
+  listMyBookings = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const result = await this.bookingsService.getUserBookings(
+      requireUserId(req),
+      req.query as unknown as ListBookingsQuery,
+    );
+    sendSuccess(res, result.bookings, { meta: result.meta });
   });
 
-  create = asyncHandler(async (req: Request, _res: Response): Promise<void> => {
-    await this.bookingsService.createBooking(req.body);
+  getById = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const booking = await this.bookingsService.getBookingById(
+      requireUserId(req),
+      req.params.id ?? '',
+    );
+    sendSuccess(res, booking);
   });
 
-  cancel = asyncHandler(async (req: Request, _res: Response): Promise<void> => {
-    await this.bookingsService.cancelBooking(req.params.id ?? '');
+  cancel = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const cancelled = await this.bookingsService.cancelBooking(
+      requireUserId(req),
+      req.params.id ?? '',
+    );
+    sendSuccess(res, cancelled);
   });
 }

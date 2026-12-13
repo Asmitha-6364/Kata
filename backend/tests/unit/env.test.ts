@@ -17,6 +17,7 @@ describe('parseEnv', () => {
     expect(config).toEqual({
       nodeEnv: 'development',
       port: 4000,
+      logLevel: 'info',
       databaseUrl: 'postgresql://user:pass@localhost:5432/events_db',
       jwtSecret: 'a-very-secure-secret-key-of-at-least-32-chars',
       jwtExpiresIn: '1d',

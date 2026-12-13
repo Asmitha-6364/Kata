@@ -6,6 +6,7 @@ dotenv.config();
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters long'),
   JWT_EXPIRES_IN: z.string().min(1).default('1d'),
@@ -15,6 +16,7 @@ const envSchema = z.object({
 export interface EnvConfig {
   nodeEnv: 'development' | 'test' | 'production';
   port: number;
+  logLevel: 'debug' | 'info' | 'warn' | 'error' | 'silent';
   databaseUrl: string;
   jwtSecret: string;
   jwtExpiresIn: string;
@@ -37,6 +39,7 @@ export function parseEnv(rawEnv: Record<string, string | undefined>): EnvConfig 
   return {
     nodeEnv: parsed.data.NODE_ENV,
     port: parsed.data.PORT,
+    logLevel: parsed.data.LOG_LEVEL,
     databaseUrl: parsed.data.DATABASE_URL,
     jwtSecret: parsed.data.JWT_SECRET,
     jwtExpiresIn: parsed.data.JWT_EXPIRES_IN,

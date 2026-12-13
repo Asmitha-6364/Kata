@@ -527,5 +527,51 @@ describe('Ticket Booking & Cancellation Integration (PostgreSQL)', () => {
       expect(finalEvent.totalSeats - finalEvent.availableSeats).toBe(confirmedTickets);
       expect(finalEvent.availableSeats).toBe(9);
     });
+
+    it('rejects invalid event/booking IDs, non-existent IDs, and expired JWT tokens', async () => {
+      const badEventId = await request(app)
+        .post('/api/events/not-a-uuid/book')
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 1 });
+      expect(badEventId.status).toBe(400);
+      expect(badEventId.body.error.code).toBe('VALIDATION_ERROR');
+
+      const missingEventId = await request(app)
+        .post('/api/events/00000000-0000-0000-0000-000000000999/book')
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 1 });
+      expect(missingEventId.status).toBe(404);
+      expect(missingEventId.body.error.code).toBe('NOT_FOUND');
+
+      const badBookingCancel = await request(app)
+        .post('/api/bookings/not-a-uuid/cancel')
+        .set('Authorization', `Bearer ${userOneToken}`);
+      expect(badBookingCancel.status).toBe(400);
+      expect(badBookingCancel.body.error.code).toBe('VALIDATION_ERROR');
+
+      const missingBookingCancel = await request(app)
+        .post('/api/bookings/00000000-0000-0000-0000-000000000999/cancel')
+        .set('Authorization', `Bearer ${userOneToken}`);
+      expect(missingBookingCancel.status).toBe(404);
+      expect(missingBookingCancel.body.error.code).toBe('NOT_FOUND');
+
+      const badBookingGet = await request(app)
+        .get('/api/bookings/not-a-uuid')
+        .set('Authorization', `Bearer ${userOneToken}`);
+      expect(badBookingGet.status).toBe(400);
+
+      const expiredToken = new JwtTokenService(env.jwtSecret, '-10s').signAccessToken({
+        sub: userOneId,
+        email: 'user1@booking.test',
+        role: 'USER',
+      });
+      const event = await createTestEvent();
+      const expiredRes = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${expiredToken}`)
+        .send({ tickets: 1 });
+      expect(expiredRes.status).toBe(401);
+      expect(expiredRes.body.error.code).toBe('UNAUTHORIZED');
+    });
   });
 });

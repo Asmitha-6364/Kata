@@ -62,6 +62,8 @@ export function createContainer(options: CreateContainerOptions = {}): AppContai
     eventsController: new EventsController(eventsService),
     bookingsController: new BookingsController(bookingsService),
     authenticateMiddleware: authenticate(tokenService, usersRepository),
-    authRateLimiter: createAuthRateLimiter(options.authRateLimit),
+    authRateLimiter: createAuthRateLimiter(
+      options.authRateLimit ?? { limit: env.nodeEnv === 'test' ? 200 : 20 },
+    ),
   };
 }

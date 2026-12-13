@@ -303,6 +303,34 @@ describe('Event Management Integration (PostgreSQL)', () => {
         totalPages: 2,
       });
     });
+
+    it('rejects invalid date ranges, invalid price ranges, and invalid event IDs', async () => {
+      const badDateRange = await request(app).get(
+        '/api/events/search?startDate=2027-10-10T00:00:00.000Z&endDate=2027-09-01T00:00:00.000Z',
+      );
+      expect(badDateRange.status).toBe(400);
+      expect(badDateRange.body.error.code).toBe('VALIDATION_ERROR');
+
+      const badPriceRange = await request(app).get('/api/events/search?minPrice=200&maxPrice=50');
+      expect(badPriceRange.status).toBe(400);
+      expect(badPriceRange.body.error.code).toBe('VALIDATION_ERROR');
+
+      const badUuid = await request(app).get('/api/events/not-a-uuid');
+      expect(badUuid.status).toBe(400);
+      expect(badUuid.body.error.code).toBe('VALIDATION_ERROR');
+
+      const missingEvent = await request(app).get(
+        '/api/events/00000000-0000-0000-0000-000000000999',
+      );
+      expect(missingEvent.status).toBe(404);
+      expect(missingEvent.body.error.code).toBe('NOT_FOUND');
+
+      const zeroSeats = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...validEventPayload, eventCode: 'EVT-ZERO', totalSeats: 0 });
+      expect(zeroSeats.status).toBe(400);
+    });
   });
 
   describe('PUT /api/events/:id', () => {

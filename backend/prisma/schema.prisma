@@ -42,6 +42,7 @@ model Event {
   ticketPrice    Decimal   @map("ticket_price") @db.Decimal(10, 2)
   totalSeats     Int       @map("total_seats")
   availableSeats Int       @map("available_seats")
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   bookings       Booking[]
@@ -49,6 +50,7 @@ model Event {
   @@index([category])
   @@index([dateTime])
   @@index([venue])
+  @@index([archivedAt])
   @@map("events")
 }
 

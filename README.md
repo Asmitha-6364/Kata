@@ -178,6 +178,14 @@ To protect historical booking records (`bookings.event_id` uses `ON DELETE RESTR
 - **No booking history**: Hard-deletes the event row (`{ action: "deleted", eventId }`).
 - **Existing booking history**: Sets `events.archived_at` to the current UTC timestamp (`{ action: "archived", event }`). Archived events are excluded from upcoming listings (`GET /api/events`), search (`GET /api/events/search`), and public lookups (`GET /api/events/:id`), while all `Booking` rows and historical `totalPrice` records remain intact in PostgreSQL.
 
+### Concurrency & Transaction Integrity
+
+Ticket booking and cancellation run inside `prisma.$transaction` with atomic conditional SQL updates in PostgreSQL (`PrismaBookingsRepository`):
+
+- **Concurrent Ticket Booking (`POST /api/events/:id/book`)**: Executes an atomic conditional `UPDATE` (`updateMany` with `archivedAt: null`, `dateTime > now`, and `availableSeats >= tickets`) inside the transaction. PostgreSQL's row-level write lock serializes competing transactions on the same event row and re-evaluates `availableSeats >= tickets` after the lock holder commits, preventing overselling or negative `availableSeats`. Any error inside the transaction rolls back the seat decrement automatically.
+- **Price Preservation**: `Booking.totalPrice` is computed inside the transaction using `Prisma.Decimal` multiplication from the event's `ticketPrice` at booking time, preserving historical prices if `Event.ticketPrice` changes later.
+- **Concurrent Cancellation (`POST /api/bookings/:id/cancel`)**: Verifies ownership, future event time, and `CONFIRMED` status, then performs an atomic conditional transition (`WHERE id = :id AND userId = :userId AND status = 'CONFIRMED'`) before incrementing `Event.availableSeats` in the same transaction—guaranteeing seats can never be restored twice.
+
 ### Test-Driven Development (Red-Green-Refactor)
 
 All domain logic, API endpoints, and UI behaviors are developed strictly test-first:

@@ -230,7 +230,7 @@ Safe templates are provided in [`.env.example`](.env.example), [`backend/.env.ex
 | Backend  | `DIRECT_URL`        | Direct PostgreSQL URL for Prisma migrations                              | `postgresql://postgres:postgres@localhost:5432/kata_dev?schema=public` |
 | Backend  | `JWT_SECRET`        | HS256 signing secret (minimum 32 chars)                                  | `replace-with-a-strong-secret-at-least-32-chars`                       |
 | Backend  | `JWT_EXPIRES_IN`    | JWT expiration window                                                    | `1d`                                                                   |
-| Backend  | `CORS_ORIGIN`       | Allowed frontend origin                                                  | `http://localhost:5173`                                                |
+| Backend  | `CORS_ORIGIN`       | Comma-separated allowed frontend origin(s)                               | `http://localhost:5173`                                                |
 | Frontend | `VITE_API_BASE_URL` | Backend API base URL                                                     | `http://localhost:4000/api`                                            |
 
 ---
@@ -270,8 +270,8 @@ All checks ran against the current codebase with zero skipped or relaxed tests:
 
 | Suite                          | Command                                          | Result                                                     | Coverage                                                                      |
 | ------------------------------ | ------------------------------------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| **Backend Unit & Integration** | `npm run test:coverage --workspace=backend`      | **13 files, 107 passed, 0 failed, 0 skipped**              | **93.36%** statements/lines, **84.14%** branches, **93.04%** functions        |
-| **Frontend Component & Page**  | `npx --workspace=frontend vitest run --coverage` | **4 files, 16 passed, 0 failed, 0 skipped**                | **77.98%** statements/lines overall (**91.23%** components, **86.11%** pages) |
+| **Backend Unit & Integration** | `npm run test:coverage --workspace=backend`      | **14 files, 112 passed, 0 failed, 0 skipped**              | **93.51%** statements/lines, **84.41%** branches, **93.33%** functions        |
+| **Frontend Component & Page**  | `npx --workspace=frontend vitest run --coverage` | **5 files, 18 passed, 0 failed, 0 skipped**                | **79.12%** statements/lines overall (**91.26%** components, **85.62%** pages) |
 | **Playwright End-to-End**      | `npm run test:e2e --workspace=frontend`          | **3 workflows passed, 0 failed, 0 skipped**                | Live Chromium against real Express + PostgreSQL `kata_test`                   |
 | **Static Checks & Build**      | `typecheck`, `lint`, `format:check`, `build`     | **Passed** (0 TypeScript errors, 0 ESLint errors/warnings) | —                                                                             |
 
@@ -353,9 +353,25 @@ Complete, unmodified AI conversation exports are stored in [`prompts/`](prompts/
 
 Deployment configuration is included for **Vercel** and **Neon PostgreSQL**:
 
-- **Database (Neon)**: Provision a Neon PostgreSQL database, set `DATABASE_URL` (and `DIRECT_URL`), and run `npx --workspace=backend prisma migrate deploy`.
-- **Backend API (Vercel)**: Uses [`backend/vercel.json`](backend/vercel.json) and [`backend/api/index.ts`](backend/api/index.ts) with `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `CORS_ORIGIN` configured in Vercel Project Settings.
-- **Frontend SPA (Vercel)**: Uses [`frontend/vercel.json`](frontend/vercel.json) with `VITE_API_BASE_URL` pointing to the deployed backend `/api` URL.
+1. **Database (Neon PostgreSQL)**:
+   - Provision a Neon PostgreSQL database and copy both connection strings:
+     - **Pooled connection string** (`-pooler...neon.tech/...?sslmode=require`) → `DATABASE_URL`
+     - **Direct connection string** (unpooled host) → `DIRECT_URL`
+   - Run production migrations safely from a terminal with those variables exported (PowerShell `$env:DATABASE_URL` / `$env:DIRECT_URL` or bash `export`):
+     ```bash
+     npx --workspace=backend prisma migrate deploy
+     ```
+   - Create an initial production administrator securely via environment variables (avoid seeding demo passwords in production):
+     ```bash
+     ADMIN_NAME="StagePass Admin" ADMIN_EMAIL="admin@yourdomain.com" ADMIN_PASSWORD="Strong#Password123" npm run admin:create --workspace=backend
+     ```
+   - _(Optional — demo/staging only)_ Populate sample events using `npm run prisma:seed --workspace=backend`.
+2. **Backend API (Vercel Project — Root Directory: `backend`)**:
+   - Uses [`backend/vercel.json`](backend/vercel.json), [`backend/api/index.ts`](backend/api/index.ts), and `backend/package.json` (`postinstall` & `vercel-build` run `prisma generate`).
+   - Configure Vercel Environment Variables: `NODE_ENV=production`, `LOG_LEVEL=info`, `DATABASE_URL` (Neon pooled), `DIRECT_URL` (Neon direct), `JWT_SECRET` (32+ random characters), `JWT_EXPIRES_IN=1d`, and `CORS_ORIGIN` (the deployed frontend `https://...vercel.app` URL).
+3. **Frontend SPA (Vercel Project — Root Directory: `frontend`)**:
+   - Uses [`frontend/vercel.json`](frontend/vercel.json) (SPA rewrite + security headers).
+   - Configure Vercel Environment Variable: `VITE_API_BASE_URL` = `https://<your-backend-project>.vercel.app/api`.
 
 _(Once deployed, add the live URLs below:)_
 

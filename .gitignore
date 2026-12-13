@@ -31,6 +31,7 @@ backend/prisma/*.db-journal
 
 # Deployment
 .vercel/
+backend/public/
 
 # Logs
 logs/

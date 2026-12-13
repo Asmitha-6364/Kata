@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment & Secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+*.key
+*.crt
+secrets/
+
+# Build Outputs
+dist/
+build/
+out/
+.vite/
+*.tsbuildinfo
+
+# Test & Coverage
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Prisma
+backend/prisma/*.db
+backend/prisma/*.db-journal
+
+# Deployment
+.vercel/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo

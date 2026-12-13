@@ -171,6 +171,13 @@ Run from the repository root:
 
 ## Engineering Practices
 
+### Safe Event Deletion & Archival Strategy
+
+To protect historical booking records (`bookings.event_id` uses `ON DELETE RESTRICT`), `DELETE /api/events/:id` evaluates booking history before acting:
+
+- **No booking history**: Hard-deletes the event row (`{ action: "deleted", eventId }`).
+- **Existing booking history**: Sets `events.archived_at` to the current UTC timestamp (`{ action: "archived", event }`). Archived events are excluded from upcoming listings (`GET /api/events`), search (`GET /api/events/search`), and public lookups (`GET /api/events/:id`), while all `Booking` rows and historical `totalPrice` records remain intact in PostgreSQL.
+
 ### Test-Driven Development (Red-Green-Refactor)
 
 All domain logic, API endpoints, and UI behaviors are developed strictly test-first:

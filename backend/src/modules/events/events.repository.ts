@@ -37,6 +37,7 @@ export interface EventsRepository {
   update(id: string, data: UpdateEventRecord): Promise<Event>;
   deleteById(id: string): Promise<Event>;
   archiveById(id: string, archivedAt: Date): Promise<Event>;
+  addSeats(id: string, seats: number): Promise<Event | null>;
   countBookingsByEventId(eventId: string): Promise<number>;
   findUpcoming(now: Date, page: number, limit: number): Promise<PaginatedEventsRecord>;
   search(filters: SearchEventsQuery, now: Date): Promise<PaginatedEventsRecord>;
@@ -86,6 +87,24 @@ export class PrismaEventsRepository implements EventsRepository {
     return this.prisma.event.update({
       where: { id },
       data: { archivedAt },
+    });
+  }
+
+  addSeats(id: string, seats: number): Promise<Event | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.event.updateMany({
+        where: { id, archivedAt: null },
+        data: {
+          totalSeats: { increment: seats },
+          availableSeats: { increment: seats },
+        },
+      });
+
+      if (updated.count === 0) {
+        return null;
+      }
+
+      return tx.event.findUniqueOrThrow({ where: { id } });
     });
   }
 

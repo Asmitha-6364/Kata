@@ -1,8 +1,10 @@
 import { RequestHandler, Router } from 'express';
 import { requireAdmin } from '../../middleware/auth.middleware';
 import { validateRequest } from '../../middleware/validate.middleware';
+import { bookTicketsSchema } from '../bookings/bookings.schemas';
 import { EventsController } from './events.controller';
 import {
+  addSeatsSchema,
   createEventSchema,
   eventIdParamSchema,
   listEventsQuerySchema,
@@ -12,6 +14,7 @@ import {
 
 export interface CreateEventsRouterOptions {
   authenticateMiddleware: RequestHandler;
+  bookTicketsHandler: RequestHandler;
 }
 
 export function createEventsRouter(
@@ -44,6 +47,19 @@ export function createEventsRouter(
     requireAdmin,
     validateRequest({ params: eventIdParamSchema }),
     controller.remove,
+  );
+  router.post(
+    '/:id/add-seats',
+    options.authenticateMiddleware,
+    requireAdmin,
+    validateRequest({ params: eventIdParamSchema, body: addSeatsSchema }),
+    controller.addSeats,
+  );
+  router.post(
+    '/:id/book',
+    options.authenticateMiddleware,
+    validateRequest({ params: eventIdParamSchema, body: bookTicketsSchema }),
+    options.bookTicketsHandler,
   );
 
   return router;

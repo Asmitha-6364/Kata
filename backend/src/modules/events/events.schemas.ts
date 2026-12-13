@@ -103,3 +103,12 @@ export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
+
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ invalid_type_error: 'Seat count must be a valid integer' })
+    .int('Seat count must be a whole number')
+    .positive('Seat count must be at least 1'),
+});
+
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;

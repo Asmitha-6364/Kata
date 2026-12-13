@@ -27,6 +27,25 @@ export interface SendErrorOptions {
   details?: unknown;
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+/**
+ * Builds standardized pagination metadata for list responses.
+ */
+export function buildPaginationMeta(page: number, limit: number, total: number): PaginationMeta {
+  return {
+    page,
+    limit,
+    total,
+    totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+  };
+}
+
 /**
  * Sends a standardized JSON success response.
  */

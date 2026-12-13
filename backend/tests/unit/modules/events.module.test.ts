@@ -87,6 +87,7 @@ describe('Events Module Unit Tests', () => {
       update: vi.fn(),
       deleteById: vi.fn(),
       archiveById: vi.fn(),
+      addSeats: vi.fn(),
       countBookingsByEventId: vi.fn(),
       findUpcoming: vi.fn(),
       search: vi.fn(),

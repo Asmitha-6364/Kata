@@ -36,4 +36,9 @@ export class EventsController {
     const result = await this.eventsService.deleteEvent(req.params.id ?? '');
     sendSuccess(res, result);
   });
+
+  addSeats = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const updated = await this.eventsService.addSeats(req.params.id ?? '', req.body.seats);
+    sendSuccess(res, updated);
+  });
 }

@@ -1,5 +1,6 @@
 import { Event } from '@prisma/client';
 import { BadRequestError, ConflictError, NotFoundError } from '../../errors/app-error';
+import { buildPaginationMeta, PaginationMeta } from '../../utils/api-response';
 import { EventsRepository } from './events.repository';
 import {
   CreateEventInput,
@@ -7,6 +8,8 @@ import {
   SearchEventsQuery,
   UpdateEventInput,
 } from './events.schemas';
+
+export type { PaginationMeta };
 
 export interface EventDto {
   id: string;
@@ -22,13 +25,6 @@ export interface EventDto {
   archivedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-}
-
-export interface PaginationMeta {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
 }
 
 export interface PaginatedEventsResponse {
@@ -75,7 +71,7 @@ export class EventsService {
 
     return {
       events: items.map(toEventDto),
-      meta: this.buildPaginationMeta(query.page, query.limit, total),
+      meta: buildPaginationMeta(query.page, query.limit, total),
     };
   }
 
@@ -85,7 +81,7 @@ export class EventsService {
 
     return {
       events: items.map(toEventDto),
-      meta: this.buildPaginationMeta(query.page, query.limit, total),
+      meta: buildPaginationMeta(query.page, query.limit, total),
     };
   }
 
@@ -192,18 +188,22 @@ export class EventsService {
     return { action: 'deleted', eventId: id };
   }
 
+  async addSeats(id: string, seats: number): Promise<EventDto> {
+    if (!Number.isInteger(seats) || seats <= 0) {
+      throw new BadRequestError('Seat count must be a positive whole number');
+    }
+
+    const updated = await this.eventsRepository.addSeats(id, seats);
+    if (!updated) {
+      throw new NotFoundError('Event not found');
+    }
+
+    return toEventDto(updated);
+  }
+
   private ensureFutureDate(dateTime: Date): void {
     if (dateTime.getTime() <= this.nowProvider().getTime()) {
       throw new BadRequestError('Event date and time must be in the future');
     }
-  }
-
-  private buildPaginationMeta(page: number, limit: number, total: number): PaginationMeta {
-    return {
-      page,
-      limit,
-      total,
-      totalPages: total === 0 ? 0 : Math.ceil(total / limit),
-    };
   }
 }

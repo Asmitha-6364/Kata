@@ -39,6 +39,8 @@ A full-stack Event Ticket Booking System built as part of the **Incubyte Softwar
 ├── eslint.config.mjs              # Shared ESLint v9 flat config for backend & frontend
 ├── package.json                   # Root npm workspaces configuration & scripts
 ├── tsconfig.base.json             # Strict shared TypeScript compiler options
+├── docker-compose.yml             # Local PostgreSQL 16 service (kata_dev + kata_test)
+├── docker/postgres/init.sql       # Initializes the kata_test database
 ├── README.md
 ├── backend/
 │   ├── .env.example               # Backend environment variable template
@@ -50,24 +52,29 @@ A full-stack Event Ticket Booking System built as part of the **Incubyte Softwar
 │   ├── api/
 │   │   └── index.ts               # Vercel serverless entry point
 │   ├── prisma/
-│   │   └── schema.prisma          # PostgreSQL datasource & Prisma client generator
+│   │   ├── schema.prisma          # PostgreSQL schema (User, Event, Booking) & generator
+│   │   └── migrations/            # Versioned Prisma SQL migrations
 │   ├── src/
 │   │   ├── app.ts                 # Express app factory (middleware, routes, errors)
-│   │   ├── server.ts              # Local HTTP server entry point
+│   │   ├── server.ts              # Local HTTP server entry point & graceful shutdown
 │   │   ├── container.ts           # Composition root for dependency injection
-│   │   ├── config/                # Validated runtime configuration
-│   │   ├── controllers/           # Thin HTTP request/response handlers
-│   │   ├── services/              # Core domain & business logic
-│   │   ├── repositories/          # Data-access interfaces & Prisma implementations
-│   │   ├── routes/                # Express route definitions
-│   │   ├── middleware/            # Auth, validation, error handling middleware
-│   │   ├── errors/                # Operational & domain error classes
+│   │   ├── config/                # Zod-validated runtime configuration
+│   │   ├── db/                    # PrismaClient singleton, connect/disconnect, health check
+│   │   ├── modules/               # Feature modules (routes, controllers, services, schemas, repos)
+│   │   │   ├── health/
+│   │   │   ├── auth/
+│   │   │   ├── users/
+│   │   │   ├── events/
+│   │   │   └── bookings/
+│   │   ├── routes/                # Top-level /api router mounting feature modules
+│   │   ├── middleware/            # Request logging, Zod validation, centralized error handler
+│   │   ├── errors/                # Operational & HTTP error classes
 │   │   ├── types/                 # Backend DTOs and shared interfaces
-│   │   └── utils/                 # Pure helper utilities
+│   │   └── utils/                 # Structured logger, API response helpers, asyncHandler
 │   └── tests/
-│       ├── setup.ts               # Global test environment setup
-│       ├── unit/                  # Isolated unit tests
-│       └── integration/           # Supertest API integration tests
+│       ├── setup.ts               # Global test environment setup (PostgreSQL kata_test)
+│       ├── unit/                  # Isolated unit & module foundation tests
+│       └── integration/           # Real PostgreSQL schema & Supertest API tests
 └── frontend/
     ├── .env.example               # Frontend environment variable template
     ├── index.html
@@ -123,15 +130,16 @@ cp frontend/.env.example frontend/.env
 
 #### Backend Variables (`backend/.env`)
 
-| Variable         | Description                                               | Default / Example       |
-| ---------------- | --------------------------------------------------------- | ----------------------- |
-| `NODE_ENV`       | Runtime environment (`development`, `test`, `production`) | `development`           |
-| `PORT`           | Local HTTP port                                           | `4000`                  |
-| `DATABASE_URL`   | PostgreSQL / Neon connection string                       | `postgresql://...`      |
-| `DIRECT_URL`     | Direct PostgreSQL connection string for Prisma migrations | `postgresql://...`      |
-| `JWT_SECRET`     | Signing secret (minimum 32 characters)                    | —                       |
-| `JWT_EXPIRES_IN` | JWT token expiration window                               | `1d`                    |
-| `CORS_ORIGIN`    | Allowed frontend origin                                   | `http://localhost:5173` |
+| Variable         | Description                                                       | Default / Example       |
+| ---------------- | ----------------------------------------------------------------- | ----------------------- |
+| `NODE_ENV`       | Runtime environment (`development`, `test`, `production`)         | `development`           |
+| `PORT`           | Local HTTP port                                                   | `4000`                  |
+| `LOG_LEVEL`      | Structured log level (`debug`, `info`, `warn`, `error`, `silent`) | `info`                  |
+| `DATABASE_URL`   | PostgreSQL / Neon connection string                               | `postgresql://...`      |
+| `DIRECT_URL`     | Direct PostgreSQL connection string for Prisma migrations         | `postgresql://...`      |
+| `JWT_SECRET`     | Signing secret (minimum 32 characters)                            | —                       |
+| `JWT_EXPIRES_IN` | JWT token expiration window                                       | `1d`                    |
+| `CORS_ORIGIN`    | Allowed frontend origin                                           | `http://localhost:5173` |
 
 #### Frontend Variables (`frontend/.env`)
 

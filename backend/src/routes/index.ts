@@ -21,7 +21,12 @@ export function createApiRouter(container: AppContainer): Router {
     }),
   );
   router.use('/users', createUsersRouter(container.usersController));
-  router.use('/events', createEventsRouter(container.eventsController));
+  router.use(
+    '/events',
+    createEventsRouter(container.eventsController, {
+      authenticateMiddleware: container.authenticateMiddleware,
+    }),
+  );
   router.use('/bookings', createBookingsRouter(container.bookingsController));
 
   return router;

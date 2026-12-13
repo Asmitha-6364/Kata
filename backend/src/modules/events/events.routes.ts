@@ -1,25 +1,50 @@
-import { Router } from 'express';
+import { RequestHandler, Router } from 'express';
+import { requireAdmin } from '../../middleware/auth.middleware';
 import { validateRequest } from '../../middleware/validate.middleware';
 import { EventsController } from './events.controller';
 import {
   createEventSchema,
   eventIdParamSchema,
   listEventsQuerySchema,
+  searchEventsQuerySchema,
   updateEventSchema,
 } from './events.schemas';
 
-export function createEventsRouter(controller: EventsController): Router {
+export interface CreateEventsRouterOptions {
+  authenticateMiddleware: RequestHandler;
+}
+
+export function createEventsRouter(
+  controller: EventsController,
+  options: CreateEventsRouterOptions,
+): Router {
   const router = Router();
 
   router.get('/', validateRequest({ query: listEventsQuerySchema }), controller.list);
+  router.get('/search', validateRequest({ query: searchEventsQuerySchema }), controller.search);
   router.get('/:id', validateRequest({ params: eventIdParamSchema }), controller.getById);
-  router.post('/', validateRequest({ body: createEventSchema }), controller.create);
-  router.patch(
+
+  router.post(
+    '/',
+    options.authenticateMiddleware,
+    requireAdmin,
+    validateRequest({ body: createEventSchema }),
+    controller.create,
+  );
+  router.put(
     '/:id',
+    options.authenticateMiddleware,
+    requireAdmin,
     validateRequest({ params: eventIdParamSchema, body: updateEventSchema }),
     controller.update,
   );
-  router.delete('/:id', validateRequest({ params: eventIdParamSchema }), controller.remove);
+  router.delete(
+    '/:id',
+    options.authenticateMiddleware,
+    requireAdmin,
+    validateRequest({ params: eventIdParamSchema }),
+    controller.remove,
+  );
 
   return router;
 }

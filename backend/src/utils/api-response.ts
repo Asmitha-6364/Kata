@@ -3,7 +3,7 @@ import { Response } from 'express';
 export interface ApiSuccessResponse<T> {
   success: true;
   data: T;
-  meta?: Record<string, unknown>;
+  meta?: object;
 }
 
 export interface ApiErrorResponse {
@@ -17,7 +17,7 @@ export interface ApiErrorResponse {
 
 export interface SendSuccessOptions {
   statusCode?: number;
-  meta?: Record<string, unknown>;
+  meta?: object;
 }
 
 export interface SendErrorOptions {

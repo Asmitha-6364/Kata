@@ -66,12 +66,18 @@ export function BookingModal({ event, isOpen, onClose, onSuccess }: BookingModal
 
   return (
     <div
+      onClick={() => {
+        if (!isSubmitting) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl animate-fade-in-up">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl animate-fade-in-up"
+      >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -149,11 +155,19 @@ export function BookingModal({ event, isOpen, onClose, onSuccess }: BookingModal
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4">
-            <span className="text-sm font-medium text-slate-600">Total Amount</span>
-            <span className="font-display text-xl font-bold tabular-nums text-slate-900">
-              {formatCurrency(totalEstimate)}
-            </span>
+          <div className="space-y-1.5 border-t border-slate-100 pt-4">
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Price breakdown</span>
+              <span className="tabular-nums">
+                {formatCurrency(event.ticketPrice)} × {tickets}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-slate-700">Total Amount</span>
+              <span className="font-display text-xl font-bold tabular-nums text-slate-900">
+                {formatCurrency(totalEstimate)}
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-3">

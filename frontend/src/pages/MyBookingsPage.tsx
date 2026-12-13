@@ -124,7 +124,9 @@ export function MyBookingsPage() {
               return (
                 <article
                   key={booking.id}
-                  className="flex flex-col justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center"
+                  className={`flex flex-col justify-between gap-5 rounded-2xl border border-slate-200 border-l-4 bg-white p-6 shadow-sm transition hover:shadow-md sm:flex-row sm:items-center ${
+                    booking.status === 'CONFIRMED' ? 'border-l-emerald-500' : 'border-l-slate-300'
+                  }`}
                 >
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -137,10 +139,10 @@ export function MyBookingsPage() {
                       >
                         {booking.status}
                       </span>
-                      <span className="font-mono text-xs text-slate-400">
+                      <span className="font-mono text-xs text-slate-500">
                         {booking.event.eventCode}
                       </span>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-slate-500">
                         Booked {formatShortDate(booking.bookedAt)}
                       </span>
                     </div>

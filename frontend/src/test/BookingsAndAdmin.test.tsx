@@ -138,6 +138,10 @@ describe('My Bookings, Admin Dashboard, and Responsive Navigation', () => {
 
       renderWithProviders(<Navbar />, { auth: { user: sampleAdmin } });
       expect(screen.getByText('Admin Dashboard')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /admin organizer/i }));
+      expect(screen.getByRole('menu', { name: /user profile menu/i })).toBeInTheDocument();
+      expect(screen.getByText('admin@example.com')).toBeInTheDocument();
     });
   });
 });

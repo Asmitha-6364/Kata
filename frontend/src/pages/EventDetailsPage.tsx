@@ -204,7 +204,7 @@ export function EventDetailsPage() {
           <div className="sticky top-24 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-baseline justify-between border-b border-slate-100 pb-4">
               <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                   Ticket Price
                 </p>
                 <p className="mt-0.5 font-display text-3xl font-extrabold tabular-nums text-slate-900">
@@ -218,6 +218,33 @@ export function EventDetailsPage() {
                 </p>
                 <p className="text-[11px] text-slate-500">seats remaining</p>
               </div>
+            </div>
+            <div
+              aria-hidden="true"
+              className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
+            >
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  soldOut
+                    ? 'bg-rose-500'
+                    : event.availableSeats <= 10
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
+                }`}
+                style={{
+                  width: `${
+                    event.totalSeats > 0
+                      ? Math.max(
+                          0,
+                          Math.min(
+                            100,
+                            Math.round((event.availableSeats / event.totalSeats) * 100),
+                          ),
+                        )
+                      : 0
+                  }%`,
+                }}
+              />
             </div>
 
             {confirmedBooking ? (

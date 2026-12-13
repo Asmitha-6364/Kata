@@ -1,7 +1,13 @@
 import { PrismaClient } from '@prisma/client';
+import { RequestHandler } from 'express';
+import { getEnv } from './config/env';
 import { checkDatabaseHealth, getPrismaClient } from './db/prisma';
+import { authenticate } from './middleware/auth.middleware';
+import { AuthRateLimitOptions, createAuthRateLimiter } from './middleware/rate-limit.middleware';
 import { AuthController } from './modules/auth/auth.controller';
 import { AuthService } from './modules/auth/auth.service';
+import { BcryptPasswordHasher } from './modules/auth/password';
+import { JwtTokenService } from './modules/auth/token';
 import { BookingsController } from './modules/bookings/bookings.controller';
 import { PrismaBookingsRepository } from './modules/bookings/bookings.repository';
 import { BookingsService } from './modules/bookings/bookings.service';
@@ -19,17 +25,21 @@ export interface AppContainer {
   usersController: UsersController;
   eventsController: EventsController;
   bookingsController: BookingsController;
+  authenticateMiddleware: RequestHandler;
+  authRateLimiter: RequestHandler;
 }
 
 export interface CreateContainerOptions {
   prisma?: PrismaClient;
   healthCheck?: DatabaseHealthCheck;
+  authRateLimit?: AuthRateLimitOptions;
 }
 
 /**
- * Composition root for wiring repositories, services, and controllers via dependency injection.
+ * Composition root for wiring repositories, services, middleware, and controllers via DI.
  */
 export function createContainer(options: CreateContainerOptions = {}): AppContainer {
+  const env = getEnv();
   const prisma = options.prisma ?? getPrismaClient();
   const healthCheck = options.healthCheck ?? (() => checkDatabaseHealth(prisma));
 
@@ -37,7 +47,10 @@ export function createContainer(options: CreateContainerOptions = {}): AppContai
   const eventsRepository = new PrismaEventsRepository(prisma);
   const bookingsRepository = new PrismaBookingsRepository(prisma);
 
-  const authService = new AuthService();
+  const passwordHasher = new BcryptPasswordHasher(env.nodeEnv === 'test' ? 4 : 12);
+  const tokenService = new JwtTokenService(env.jwtSecret, env.jwtExpiresIn);
+
+  const authService = new AuthService(usersRepository, passwordHasher, tokenService);
   const usersService = new UsersService(usersRepository);
   const eventsService = new EventsService(eventsRepository);
   const bookingsService = new BookingsService(bookingsRepository);
@@ -48,5 +61,7 @@ export function createContainer(options: CreateContainerOptions = {}): AppContai
     usersController: new UsersController(usersService),
     eventsController: new EventsController(eventsService),
     bookingsController: new BookingsController(bookingsService),
+    authenticateMiddleware: authenticate(tokenService, usersRepository),
+    authRateLimiter: createAuthRateLimiter(options.authRateLimit),
   };
 }

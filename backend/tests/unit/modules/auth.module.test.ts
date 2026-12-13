@@ -1,78 +1,72 @@
-import request from 'supertest';
-import { describe, expect, it, vi } from 'vitest';
-import { createApp } from '../../../src/app';
-import { registerSchema, loginSchema } from '../../../src/modules/auth/auth.schemas';
+import { describe, expect, it } from 'vitest';
+import { loginSchema, registerSchema } from '../../../src/modules/auth/auth.schemas';
 
-describe('Auth Module Foundation', () => {
-  const app = createApp({
-    healthCheck: vi.fn().mockResolvedValue({ status: 'up' }),
-  });
-
-  describe('Validation Schemas', () => {
-    it('validates registration payload', () => {
-      const parsed = registerSchema.parse({
-        name: 'Alice Craft',
-        email: 'ALICE@Example.com',
-        password: 'StrongPassword123!',
-      });
-
-      expect(parsed.email).toBe('alice@example.com');
-      expect(parsed.name).toBe('Alice Craft');
+describe('Auth Validation Schemas', () => {
+  it('normalizes email and validates strong registration payload', () => {
+    const parsed = registerSchema.parse({
+      name: '  Alice Craft  ',
+      email: 'ALICE@Example.com',
+      password: 'StrongPassword123!',
     });
 
-    it('rejects weak password or invalid email on registration', () => {
+    expect(parsed).toEqual({
+      name: 'Alice Craft',
+      email: 'alice@example.com',
+      password: 'StrongPassword123!',
+    });
+  });
+
+  it('strips role field from public registration input to prevent role escalation', () => {
+    const parsed = registerSchema.parse({
+      name: 'Alice Craft',
+      email: 'alice@example.com',
+      password: 'StrongPassword123!',
+      role: 'ADMIN',
+    });
+
+    expect(parsed).not.toHaveProperty('role');
+  });
+
+  it('rejects weak passwords lacking complexity', () => {
+    const weakPasswords = [
+      'short1!',
+      'alllowercase123!',
+      'ALLUPPERCASE123!',
+      'NoNumbersHere!',
+      'NoSpecialChar123',
+    ];
+
+    for (const password of weakPasswords) {
       const result = registerSchema.safeParse({
-        name: 'A',
-        email: 'invalid-email',
-        password: '123',
-      });
-
-      expect(result.success).toBe(false);
-    });
-
-    it('validates login payload', () => {
-      const result = loginSchema.safeParse({
-        email: 'alice@example.com',
-        password: 'secret',
-      });
-
-      expect(result.success).toBe(true);
-    });
-  });
-
-  describe('Routes & Controller Wiring', () => {
-    it('POST /api/auth/register returns 400 on invalid input', async () => {
-      const res = await request(app).post('/api/auth/register').send({ email: 'bad' });
-
-      expect(res.status).toBe(400);
-      expect(res.body).toMatchObject({
-        success: false,
-        error: { code: 'VALIDATION_ERROR' },
-      });
-    });
-
-    it('POST /api/auth/register returns 501 when payload is valid (auth not implemented yet)', async () => {
-      const res = await request(app).post('/api/auth/register').send({
         name: 'Alice Craft',
         email: 'alice@example.com',
-        password: 'StrongPassword123!',
+        password,
       });
+      expect(result.success).toBe(false);
+    }
+  });
 
-      expect(res.status).toBe(501);
-      expect(res.body).toMatchObject({
-        success: false,
-        error: { code: 'NOT_IMPLEMENTED' },
-      });
+  it('rejects invalid email and missing required fields', () => {
+    expect(
+      registerSchema.safeParse({
+        name: 'Alice',
+        email: 'not-an-email',
+        password: 'StrongPassword123!',
+      }).success,
+    ).toBe(false);
+
+    expect(registerSchema.safeParse({}).success).toBe(false);
+  });
+
+  it('validates login payload and normalizes email', () => {
+    const parsed = loginSchema.parse({
+      email: 'USER@Example.COM',
+      password: 'any-non-empty-password',
     });
 
-    it('POST /api/auth/login returns 501 when payload is valid (auth not implemented yet)', async () => {
-      const res = await request(app).post('/api/auth/login').send({
-        email: 'alice@example.com',
-        password: 'StrongPassword123!',
-      });
-
-      expect(res.status).toBe(501);
-      expect(res.body.error.code).toBe('NOT_IMPLEMENTED');
+    expect(parsed).toEqual({
+      email: 'user@example.com',
+      password: 'any-non-empty-password',
     });
   });
 });

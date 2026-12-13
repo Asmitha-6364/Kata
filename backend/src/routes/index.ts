@@ -13,7 +13,13 @@ export function createApiRouter(container: AppContainer): Router {
   const router = Router();
 
   router.use('/health', createHealthRouter(container.healthController));
-  router.use('/auth', createAuthRouter(container.authController));
+  router.use(
+    '/auth',
+    createAuthRouter(container.authController, {
+      authenticateMiddleware: container.authenticateMiddleware,
+      rateLimiterMiddleware: container.authRateLimiter,
+    }),
+  );
   router.use('/users', createUsersRouter(container.usersController));
   router.use('/events', createEventsRouter(container.eventsController));
   router.use('/bookings', createBookingsRouter(container.bookingsController));
